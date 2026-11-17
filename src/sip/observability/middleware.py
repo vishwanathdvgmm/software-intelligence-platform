@@ -20,6 +20,7 @@ from starlette.responses import Response
 
 from sip.core.logging import bind_request_context, clear_request_context, get_logger
 from sip.observability.metrics import get_metrics_collector
+from sip.observability.span import get_trace_emitter
 
 logger = get_logger(__name__)
 
@@ -34,7 +35,6 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
         # 1. Extract or generate correlation ID
         request_id = request.headers.get(_REQUEST_ID_HEADER) or str(uuid.uuid4())
 
-        # 2. Bind to structlog context (all downstream logs will carry this)
         bind_request_context(
             request_id=request_id,
             method=request.method,
@@ -52,10 +52,12 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
             path=request.url.path,
         )
 
+        emitter = get_trace_emitter()
         try:
-            response = await call_next(request)
-            response.headers[_REQUEST_ID_HEADER] = request_id
-            return response
+            with emitter.start_span("api_request", {"http.method": request.method, "http.path": request.url.path}):
+                response = await call_next(request)
+                response.headers[_REQUEST_ID_HEADER] = request_id
+                return response
 
         except Exception:
             metrics.inc_failures()

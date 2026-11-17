@@ -124,3 +124,4 @@ class AgentExecution(SIPBaseModel):
     started_at: datetime = Field(default_factory=utc_now)
     completed_at: datetime | None = None
     total_latency_ms: float | None = None
+    final_response: str = ""

@@ -18,7 +18,6 @@ from sip.core.contracts.rag import (
     RetrievalResult,
 )
 
-
 class QueryAnalyzerProtocol(Protocol):
     async def analyze(self, query: Query) -> QueryAnalysis: ...
 

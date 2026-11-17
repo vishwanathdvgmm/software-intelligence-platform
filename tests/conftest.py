@@ -17,6 +17,10 @@ def pytest_configure(config: pytest.Config) -> None:
     os.environ.setdefault("SIP_ENV", "testing")
     os.environ.setdefault("SIP_LOG_FORMAT", "console")
     os.environ.setdefault("SIP_LOG_LEVEL", "DEBUG")
+    
+    # Suppress aiosqlite background thread shutdown logging errors
+    import logging
+    logging.getLogger("aiosqlite").setLevel(logging.WARNING)
 
 # ─── Fixtures ──────────────────────────────────────────────────────────────
 

@@ -11,12 +11,12 @@ class EvidenceEvaluator:
     """Evaluates whether retrieved evidence is sufficient for generation."""
 
     async def evaluate(
-        self, query: Query, evidence_list: list[Evidence], attempt_number: int = 1
+        self, query: Query, evidence: list[Evidence], attempt_number: int = 1
     ) -> EvidenceSufficiencyAssessment:
         """Evaluate the evidence."""
         # Heuristics for M2
 
-        if not evidence_list:
+        if not evidence:
             return EvidenceSufficiencyAssessment(
                 query_id=query.id,
                 sufficiency=EvidenceSufficiency.INSUFFICIENT,
@@ -28,7 +28,7 @@ class EvidenceEvaluator:
             )
 
         # Check highest score
-        top_score = evidence_list[0].reranker_score
+        top_score = evidence[0].reranker_score
 
         # In a real system, the threshold depends on the model.
         # With mock scores (10.0 - i), it will usually be sufficient.

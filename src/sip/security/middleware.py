@@ -20,6 +20,7 @@ from starlette.responses import JSONResponse
 from sip.core.logging import get_logger
 from sip.security.auth import get_auth
 from sip.security.rate_limiter import get_rate_limiter
+from sip.security.context import set_auth_context, reset_auth_context
 
 logger = get_logger(__name__)
 
@@ -79,6 +80,11 @@ class SecurityMiddleware(BaseHTTPMiddleware):
             
             # Optionally attach auth_result to request state for downstream use
             request.state.auth_result = auth_result
+            
+            # Bind the identity context for async propagation
+            auth_token = set_auth_context(auth_result)
+        else:
+            auth_token = None
 
         # Proceed with the request
         try:
@@ -92,3 +98,6 @@ class SecurityMiddleware(BaseHTTPMiddleware):
                 status_code=500,
                 content={"detail": "Internal server error"},
             )
+        finally:
+            if auth_token:
+                reset_auth_context(auth_token)

@@ -37,7 +37,7 @@ class TestBaseModel:
     def test_immutability(self) -> None:
         software = Software(name="Docker", slug="docker")
         with pytest.raises(ValidationError, match="Instance is frozen"):
-            software.name = "Docker Edited"
+            software.name = "Docker Edited"  # type: ignore
 
     def test_json_serialization(self) -> None:
         software = Software(name="Docker", slug="docker", description="A platform")

@@ -5,7 +5,7 @@ These protocols abstract tool registration and execution.
 
 from typing import Protocol
 
-from sip.core.contracts.tools import Tool, ToolCall, ToolResult
+from sip.core.contracts.tools import Tool, ToolCall, ToolResult, ToolPermission
 
 class ToolExecutor(Protocol):
     """Protocol for an individual tool's executor implementation.
@@ -29,6 +29,14 @@ class ToolExecutor(Protocol):
         """
         ...
 
+class ToolPermissionChecker(Protocol):
+    """Protocol for checking if a tool call is permitted."""
+    
+    def check_permission(self, tool: Tool, granted_permissions: frozenset[ToolPermission]) -> bool:
+        """Return True if the tool is permitted, False otherwise."""
+        ...
+
+
 class ToolRegistry(Protocol):
     """Protocol for the central Tool Registry.
 
@@ -43,11 +51,10 @@ class ToolRegistry(Protocol):
         """Get a tool definition by ID."""
         ...
 
-    async def execute(self, tool_call: ToolCall) -> ToolResult:
-        """Execute a tool call safely.
+    def get_executor(self, tool_id: str) -> ToolExecutor | None:
+        """Get a tool executor by ID."""
+        ...
 
-        The registry is responsible for validating the input schema,
-        invoking the bound executor, catching exceptions, validating the
-        output schema, and returning a normalized ToolResult.
-        """
+    def list_tools(self) -> list[Tool]:
+        """List all registered tools."""
         ...

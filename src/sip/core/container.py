@@ -8,12 +8,29 @@ import structlog
 import os
 from uuid import UUID, uuid4
 
+from pathlib import Path
 from sip.core.config import Settings
 from sip.core.contracts.rag import RetrievalVersionSnapshot, RetrievalStrategy
+from sip.core.contracts.llm import LLMProvider
 from sip.core.engine.orchestrator import AdaptiveRAGEngine
 from sip.infrastructure.retrieval.qdrant import QdrantSemanticRetriever
+from sip.infrastructure.retrieval.bm25s_index import BM25SLexicalRetriever
+from sip.infrastructure.retrieval.embeddings import SentenceTransformersEmbeddingProvider
 from sip.core.protocols.retrieval import LexicalRetriever
 from sip.core.contracts.knowledge import KnowledgeRecord
+from sip.core.engine.analyzer import QueryAnalyzer
+from sip.core.engine.planner import RetrievalPlanner
+from sip.core.engine.filters import MetadataFilter
+from sip.core.engine.fusion import RRFFusion
+from sip.core.engine.dedup import CandidateDeduplicator
+from sip.core.engine.reranker import MockCrossEncoderReranker
+from sip.core.engine.context import ContextOptimizer
+from sip.core.engine.evaluator import EvidenceEvaluator
+from sip.core.engine.gate import EvidenceGate
+from sip.tools.services import BasicToolRegistry, BasicToolPermissionChecker, ToolOrchestrator
+from sip.llm.gateway import CentralLLMGateway
+from sip.llm.adapters import GeminiProviderAdapter, OllamaProviderAdapter
+from sip.agent.services import BasicAgentRuntime, BasicAgentPolicy
 
 logger = structlog.get_logger(__name__)
 
@@ -34,6 +51,27 @@ class ApplicationContainer:
         self.rag_engine: AdaptiveRAGEngine | None = None
         self.actual_expert_id: UUID = uuid4()
         
+        # M6 Agent/Tool services
+        self.tool_registry = BasicToolRegistry()
+        self.permission_checker = BasicToolPermissionChecker()
+        self.tool_orchestrator = ToolOrchestrator(self.tool_registry, self.permission_checker)
+        self.llm_gateway = CentralLLMGateway()
+        # Register standard adapters
+        gemini_key = (
+            self.settings.llm.gemini_api_key.get_secret_value()
+            if self.settings.llm.gemini_api_key
+            else None
+        )
+        self.llm_gateway.register_adapter(
+            LLMProvider.GEMINI, GeminiProviderAdapter(api_key=gemini_key)
+        )
+        self.llm_gateway.register_adapter(
+            LLMProvider.OLLAMA,
+            OllamaProviderAdapter(base_url=self.settings.llm.base_url),
+        )
+        self.agent_policy = BasicAgentPolicy()
+        self.agent_runtime = BasicAgentRuntime(self.llm_gateway, self.tool_orchestrator, self.agent_policy)
+        
     async def start(self) -> None:
         """Initialize infrastructure clients and services."""
         logger.info("app.container.start", msg="Initializing application container")
@@ -48,7 +86,8 @@ class ApplicationContainer:
         self.qdrant_client = AsyncQdrantClient(
             host=self.settings.qdrant.host,
             port=self.settings.qdrant.port,
-            api_key=api_key_str
+            api_key=api_key_str,
+            check_compatibility=False
         )
         
         # Read the actual expert_id from the ingestion pipeline mock
@@ -65,15 +104,33 @@ class ApplicationContainer:
             reranker_model="mock",
             reranker_model_version="1",
             semantic_top_k=5,
-            lexical_top_k=0,
+            lexical_top_k=5,
             rerank_top_k=3,
-            strategy=RetrievalStrategy.SEMANTIC
+            strategy=RetrievalStrategy.HYBRID
         )
         
+        # Real embedding provider
+        self.embedding_provider = SentenceTransformersEmbeddingProvider(
+            model_name=self.settings.embedding.model
+        )
+        semantic_retriever = QdrantSemanticRetriever(client=self.qdrant_client)
+        semantic_retriever.set_embedding_provider(self.embedding_provider)
+        
+        # Real BM25S lexical index (with fallback if empty)
+        lexical_retriever = BM25SLexicalRetriever(index_dir=Path("data/indices/bm25s"))
+        
         self.rag_engine = AdaptiveRAGEngine(
-            semantic_retriever=QdrantSemanticRetriever(client=self.qdrant_client),
-            lexical_retriever=MockLexicalRetriever(),
-            version_snapshot=snapshot
+            analyzer=QueryAnalyzer(),
+            planner=RetrievalPlanner(current_version_snapshot=snapshot),
+            semantic_retriever=semantic_retriever,
+            lexical_retriever=lexical_retriever,
+            metadata_filter=MetadataFilter(),
+            fusion=RRFFusion(),
+            deduplicator=CandidateDeduplicator(),
+            reranker=MockCrossEncoderReranker(),
+            optimizer=ContextOptimizer(),
+            evaluator=EvidenceEvaluator(),
+            gate=EvidenceGate(),
         )
         
         logger.info("app.container.started", msg="Application container started successfully")

@@ -34,7 +34,7 @@ class CentralLLMGateway:
             raise ConfigurationError(f"No LLM adapter registered for provider: {provider.value}")
         return adapter
 
-    async def generate(self, request: LLMRequest) -> LLMResponse:
+    async def generate(self, request: LLMRequest, timeout: float = 30.0, max_retries: int = 3) -> LLMResponse:
         """Route and execute a generation request."""
         adapter = self._get_adapter(request.model_profile.provider)
 
@@ -59,7 +59,7 @@ class CentralLLMGateway:
                 )
             raise e
 
-    async def stream(self, request: LLMRequest) -> AsyncGenerator[LLMResponse, None]:  # type: ignore
+    async def stream(self, request: LLMRequest, timeout: float = 30.0, max_retries: int = 3) -> AsyncGenerator[LLMResponse, None]:  # type: ignore
         """Route and execute a streaming generation request."""
         adapter = self._get_adapter(request.model_profile.provider)
 

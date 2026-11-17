@@ -101,6 +101,10 @@ class MetricsCollector:
         self._retrieval_hits: int = 0
         self._retrieval_queries: int = 0
 
+        # Generic metrics
+        self._generic_counters: Dict[str, int] = {}
+        self._generic_histograms: Dict[str, _LatencyHistogram] = {}
+
         self._started_at: float = time.time()
 
     # ── Counters ────────────────────────────────────────────────────────────
@@ -145,6 +149,29 @@ class MetricsCollector:
             if hit:
                 self._retrieval_hits += 1
 
+    # ── Generic Metrics ─────────────────────────────────────────────────────
+
+    def _get_label_key(self, name: str, labels: dict[str, str] | None) -> str:
+        if not labels:
+            return name
+        # Bounded cardinality key
+        label_str = ",".join(f"{k}={v}" for k, v in sorted(labels.items()))
+        return f"{name}[{label_str}]"
+
+    def inc_counter(self, name: str, labels: dict[str, str] | None = None) -> None:
+        key = self._get_label_key(name, labels)
+        with self._lock:
+            if key not in self._generic_counters:
+                self._generic_counters[key] = 0
+            self._generic_counters[key] += 1
+
+    def record_histogram(self, name: str, value: float, labels: dict[str, str] | None = None) -> None:
+        key = self._get_label_key(name, labels)
+        with self._lock:
+            if key not in self._generic_histograms:
+                self._generic_histograms[key] = _LatencyHistogram()
+            self._generic_histograms[key].record(value)
+
     # ── Snapshot ────────────────────────────────────────────────────────────
 
     def snapshot(self) -> Dict[str, object]:
@@ -184,6 +211,8 @@ class MetricsCollector:
             self._total_latency = _LatencyHistogram()
             self._retrieval_hits = 0
             self._retrieval_queries = 0
+            self._generic_counters.clear()
+            self._generic_histograms.clear()
             self._started_at = time.time()
 
 # ── Module-level singleton ──────────────────────────────────────────────────

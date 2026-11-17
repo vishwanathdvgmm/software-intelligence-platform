@@ -31,7 +31,7 @@ class LLMGateway(Protocol):
     The Gateway handles routing, retries, timeout enforcement, and cost tracking.
     """
 
-    async def generate(self, request: LLMRequest) -> LLMResponse:
+    async def generate(self, request: LLMRequest, timeout: float = 30.0, max_retries: int = 3) -> LLMResponse:
         """Route and execute a generation request."""
         ...
 

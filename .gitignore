@@ -72,7 +72,6 @@ bm25s_indexes/
 # Database migration temp files
 alembic/versions/*.pyc
 
-
 docs/
 extras/
 scratch/

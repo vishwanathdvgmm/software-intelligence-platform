@@ -65,6 +65,20 @@ class CacheError(StorageError):
 class ObjectStorageError(StorageError):
     """Object / file storage failure."""
 
+# ─── Ingestion ─────────────────────────────────────────────────────────────
+
+class IngestionError(SIPError):
+    """Base for all ingestion pipeline failures."""
+
+class FetchError(IngestionError):
+    """Resource acquisition or HTTP fetch failed."""
+
+class ParseError(IngestionError):
+    """Document parsing or normalization failed."""
+
+class ChunkingError(IngestionError):
+    """Document structure extraction or chunking failed."""
+
 # ─── Retrieval ─────────────────────────────────────────────────────────────
 
 class RetrievalError(SIPError):

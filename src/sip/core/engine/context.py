@@ -18,7 +18,7 @@ class ContextOptimizer:
         """
         return len(text) // 4
 
-    async def optimize(self, query: Query, evidence_list: list[Evidence]) -> Context:
+    async def optimize(self, query: Query, evidence: list[Evidence]) -> Context:
         """Filter, format, and trim evidence to fit the token budget."""
         start_time = time.perf_counter()
 
@@ -28,11 +28,11 @@ class ContextOptimizer:
         truncated = False
         items_removed = 0
 
-        for evidence in evidence_list:
+        for ev in evidence:
             # Format the evidence chunk
             # In a real system, we might include headers, source links, etc.
-            text_content = evidence.knowledge_record.chunk.text
-            doc_id = evidence.knowledge_record.document.id
+            text_content = ev.knowledge_record.chunk.text
+            doc_id = ev.knowledge_record.document.id
 
             chunk_text = f"--- Source Document ID: {doc_id} ---\n{text_content}\n"
             chunk_tokens = self._estimate_tokens(chunk_text)
@@ -42,7 +42,7 @@ class ContextOptimizer:
                 items_removed += 1
                 continue
 
-            included_evidence.append(evidence)
+            included_evidence.append(ev)
             rendered_parts.append(chunk_text)
             current_tokens += chunk_tokens
 
@@ -56,6 +56,6 @@ class ContextOptimizer:
             token_count=current_tokens,
             truncated=truncated,
             items_removed=items_removed
-            + (len(evidence_list) - len(included_evidence) - items_removed),
+            + (len(evidence) - len(included_evidence) - items_removed),
             optimization_latency_ms=latency,
         )

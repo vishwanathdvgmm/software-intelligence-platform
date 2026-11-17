@@ -8,7 +8,7 @@ the RAG core is fully decoupled from the storage implementation (Change 2).
 from typing import Protocol
 from uuid import UUID
 
-from sip.core.contracts import Chunk, KnowledgeRecord
+from sip.core.contracts import Chunk, KnowledgeRecord, IndexState
 
 class SemanticRetriever(Protocol):
     """Protocol for semantic vector retrieval (e.g. Qdrant)."""
@@ -71,6 +71,29 @@ class ChunkRepository(Protocol):
         """Fetch full KnowledgeRecords for the given chunk IDs.
 
         Returns:
-            Dictionary mapping chunk_id to KnowledgeRecord. Missing IDs are omitted.
         """
+        ...
+
+from typing import Any
+
+class EmbeddingProvider(Protocol):
+    """Protocol for embedding generation (deferring model specifics to Phase 4/6)."""
+    async def embed_query(self, text: str) -> list[float]:
+        ...
+        
+    async def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        ...
+
+class IndexWriter(Protocol):
+    """Protocol for writing chunks to an index."""
+    async def write(self, records: list[KnowledgeRecord]) -> None:
+        ...
+
+class IndexReader(Protocol):
+    """Protocol for reading raw vector/index stats."""
+    async def get_index_stats(self) -> dict[str, Any]:
+        ...
+
+    async def get_document_index_state(self, document_id: UUID, expected_version_id: UUID) -> "IndexState":
+        """Determine the synchronization state of a document within this index."""
         ...

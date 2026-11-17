@@ -10,8 +10,8 @@ class RRFFusion:
 
     async def fuse(
         self,
-        semantic_candidates: list[RetrievalCandidate],
-        lexical_candidates: list[RetrievalCandidate],
+        semantic_cands: list[RetrievalCandidate],
+        lexical_cands: list[RetrievalCandidate],
         plan: RetrievalPlan,
     ) -> RetrievalResult:
         """Fuse candidates using RRF."""
@@ -30,8 +30,8 @@ class RRFFusion:
                 else:
                     fused[candidate.chunk_id] = (candidate, score)
 
-        add_candidates(semantic_candidates)
-        add_candidates(lexical_candidates)
+        add_candidates(semantic_cands)
+        add_candidates(lexical_cands)
 
         sorted_fused = sorted(fused.values(), key=lambda x: x[1], reverse=True)
 
@@ -52,8 +52,8 @@ class RRFFusion:
         return RetrievalResult(
             query_id=plan.query_id,
             candidates=tuple(final_candidates),
-            semantic_count=len(semantic_candidates),
-            lexical_count=len(lexical_candidates),
+            semantic_count=len(semantic_cands),
+            lexical_count=len(lexical_cands),
             duplicates_removed=0, # handled by deduplicator
             fusion_latency_ms=latency,
         )

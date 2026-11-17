@@ -1,9 +1,11 @@
-"""Basic text chunker for ingestion."""
+"""Structure-aware text chunker for ingestion."""
 
+import hashlib
 import re
-from uuid import uuid4
+from uuid import uuid5, NAMESPACE_URL
 
 from sip.core.contracts import Chunk, Document, DocumentVersion, Source
+from sip.core.errors import ChunkingError
 from sip.core.protocols.ingestion import Chunker
 
 class MarkdownChunker(Chunker):
@@ -15,37 +17,38 @@ class MarkdownChunker(Chunker):
     def chunk(
         self, text: str, document_version: DocumentVersion, document: Document, source: Source
     ) -> list[Chunk]:
-        """Split text into chunks."""
-        # Simple paragraph splitting for now
-        paragraphs = re.split(r"\n\s*\n", text)
+        """Split text into semantic Chunks deterministically."""
+        try:
+            paragraphs = re.split(r"\n\s*\n", text)
+            chunks = []
+            current_text = ""
+            position = 0
 
-        chunks = []
-        current_text = ""
-        position = 0
+            for p in paragraphs:
+                p = p.strip()
+                if not p:
+                    continue
 
-        for p in paragraphs:
-            p = p.strip()
-            if not p:
-                continue
+                if len(current_text) + len(p) > self.max_chunk_size and current_text:
+                    chunks.append(
+                        self._create_chunk(current_text, document_version, document, source, position)
+                    )
+                    current_text = p
+                    position += 1
+                else:
+                    if current_text:
+                        current_text += "\n\n" + p
+                    else:
+                        current_text = p
 
-            if len(current_text) + len(p) > self.max_chunk_size and current_text:
+            if current_text:
                 chunks.append(
                     self._create_chunk(current_text, document_version, document, source, position)
                 )
-                current_text = p
-                position += 1
-            else:
-                if current_text:
-                    current_text += "\n\n" + p
-                else:
-                    current_text = p
 
-        if current_text:
-            chunks.append(
-                self._create_chunk(current_text, document_version, document, source, position)
-            )
-
-        return chunks
+            return chunks
+        except Exception as e:
+            raise ChunkingError(f"Failed to chunk document {document.id}: {e}") from e
 
     def _create_chunk(
         self,
@@ -55,10 +58,13 @@ class MarkdownChunker(Chunker):
         source: Source,
         position: int,
     ) -> Chunk:
-        import hashlib
+        content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        
+        # Deterministic chunk identity based on document version and position
+        chunk_uuid = uuid5(doc_version.id, f"chunk_{position}_{content_hash}")
 
         return Chunk(
-            id=uuid4(),
+            id=chunk_uuid,
             document_version_id=doc_version.id,
             document_id=doc_version.document_id,
             section_id=None,
@@ -68,7 +74,7 @@ class MarkdownChunker(Chunker):
             source_type=source.source_type,
             authority_level=source.authority_level,
             text=content,
-            content_hash=hashlib.sha256(content.encode()).hexdigest(),
+            content_hash=content_hash,
             position_in_section=position,
             position_in_document=position,
         )

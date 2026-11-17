@@ -18,10 +18,18 @@ force a fresh read.
 from __future__ import annotations
 
 import functools
+import os
+import sys
 from enum import StrEnum
+from urllib.parse import quote_plus
+from dotenv import load_dotenv
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Automatically load .env for application execution (not during test suites)
+if "pytest" not in sys.modules and os.environ.get("SIP_ENV") != "testing":
+    load_dotenv()
 
 # ─── Enums ─────────────────────────────────────────────────────────────────
 
@@ -75,8 +83,9 @@ class PostgresConfig(BaseSettings):
     @property
     def dsn(self) -> str:
         """Async DSN for asyncpg / SQLAlchemy."""
-        pw = self.password.get_secret_value()
-        return f"postgresql+asyncpg://{self.user}:{pw}@{self.host}:{self.port}/{self.db}"
+        pw = quote_plus(self.password.get_secret_value())
+        usr = quote_plus(self.user)
+        return f"postgresql+asyncpg://{usr}:{pw}@{self.host}:{self.port}/{self.db}"
 
 class QdrantConfig(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SIP_QDRANT_", extra="ignore")
@@ -140,15 +149,22 @@ class LLMConfig(BaseSettings):
     base_url: str = "http://localhost:11434"
     # API keys — injected from environment, never stored in source
     openai_api_key: SecretStr | None = Field(
-        default=None, alias="SIP_OPENAI_API_KEY", validation_alias="SIP_OPENAI_API_KEY"
+        default=None,
+        validation_alias=AliasChoices(
+            "SIP_OPENAI_API_KEY", "OPENAI_API_KEY", "SIP_LLM_OPENAI_API_KEY"
+        ),
     )
     gemini_api_key: SecretStr | None = Field(
-        default=None, alias="SIP_GEMINI_API_KEY", validation_alias="SIP_GEMINI_API_KEY"
+        default=None,
+        validation_alias=AliasChoices(
+            "SIP_GEMINI_API_KEY", "GEMINI_API_KEY", "SIP_LLM_GEMINI_API_KEY"
+        ),
     )
     anthropic_api_key: SecretStr | None = Field(
         default=None,
-        alias="SIP_ANTHROPIC_API_KEY",
-        validation_alias="SIP_ANTHROPIC_API_KEY",
+        validation_alias=AliasChoices(
+            "SIP_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY", "SIP_LLM_ANTHROPIC_API_KEY"
+        ),
     )
 
     model_config = SettingsConfigDict(
@@ -168,7 +184,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(
         env_prefix="SIP_",
-        env_file=".env",
+        env_file=".env" if "pytest" not in sys.modules and os.environ.get("SIP_ENV") != "testing" else None,
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,

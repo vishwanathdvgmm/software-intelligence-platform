@@ -92,6 +92,15 @@ class IngestionStatus(StrEnum):
     FAILED = "failed"
     PARTIAL = "partial"
 
+class IndexState(StrEnum):
+    """Canonical state of a derived index generation relative to the authoritative source."""
+    CURRENT = "current"
+    STALE = "stale"
+    MISSING = "missing"
+    REBUILDING = "rebuilding"
+    FAILED = "failed"
+    UNAVAILABLE = "unavailable"
+
 # ─── Knowledge entities ─────────────────────────────────────────────────────
 
 class Software(SIPBaseModel):
