@@ -43,6 +43,7 @@ class BasicSourceAdapter(SourceAdapter):
         self.indexer = indexer
         self.repository = repository
         self._document_by_url: dict[str, Document] = {}
+        self.total_chunks_indexed: int = 0
 
     async def run(self, source: Source) -> AsyncGenerator[Document, None]:
         """Crawl the source starting from its root URL."""
@@ -97,6 +98,7 @@ class BasicSourceAdapter(SourceAdapter):
                 
                 # 6. Index & Persist
                 await self.indexer.index(chunks, embeddings)
+                self.total_chunks_indexed += len(chunks)
                 
                 logger.info(f"Indexed {len(chunks)} chunks for {candidate.url} (version {version_number})")
                 yield doc

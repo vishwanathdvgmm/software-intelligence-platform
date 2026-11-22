@@ -1,18 +1,27 @@
-@import './styles/tokens.css';
+@import "./styles/tokens.css";
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   font-family: var(--font-sans);
   background-color: var(--bg-app);
+  background-image:
+    radial-gradient(at 50% 0%, rgba(65, 68, 61, 0.25) 0px, transparent 65%),
+    radial-gradient(at 100% 100%, rgba(41, 45, 40, 0.4) 0px, transparent 50%);
+  background-attachment: fixed;
   color: var(--text-primary);
   height: 100vh;
   width: 100vw;
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
@@ -21,10 +30,16 @@ html, body {
   width: 100vw;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   margin-top: 0;
   margin-bottom: var(--space-4);
   font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
 }
 
 p {
@@ -36,10 +51,12 @@ p {
 a {
   color: var(--text-accent);
   text-decoration: none;
+  transition: color var(--transition-fast);
 }
 
 a:hover {
   text-decoration: underline;
+  color: #7dd3fc;
 }
 
 button {
@@ -52,10 +69,12 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
-input, textarea, select {
+input,
+textarea,
+select {
   font-family: inherit;
   font-size: var(--text-base);
 }
@@ -64,6 +83,25 @@ input, textarea, select {
 :focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
+}
+
+/* Glass Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 /* Utilities */

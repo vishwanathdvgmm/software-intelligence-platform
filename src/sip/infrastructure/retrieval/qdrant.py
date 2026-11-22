@@ -85,14 +85,19 @@ class QdrantSemanticRetriever(SemanticRetriever):
         query_filter = rest.Filter(must=must_conditions)
 
         # Execute search
-        results = await self._client.query_points(
-            collection_name=self._collection_name,
-            query=query_vector,
-            query_filter=query_filter,
-            limit=top_k,
-            with_payload=True,
-            with_vectors=False,
-        )
+        try:
+            results = await self._client.query_points(
+                collection_name=self._collection_name,
+                query=query_vector,
+                query_filter=query_filter,
+                limit=top_k,
+                with_payload=True,
+                with_vectors=False,
+            )
+        except Exception as e:
+            import structlog
+            structlog.get_logger(__name__).info("qdrant_search_empty_or_collection_missing", error=str(e))
+            return []
 
         # Parse KnowledgeRecord from payload
         records: list[tuple[KnowledgeRecord, float]] = []

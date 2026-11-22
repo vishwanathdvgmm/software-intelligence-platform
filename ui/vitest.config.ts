@@ -8,5 +8,7 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
     fileParallelism: false,
+    isolate: false,
+    pool: 'threads',
   },
 });

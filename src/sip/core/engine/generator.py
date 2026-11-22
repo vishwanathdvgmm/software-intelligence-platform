@@ -24,7 +24,7 @@ class LLMGenerator:
         context_texts = "\n\n".join([item.knowledge_record.chunk.text for item in context.evidence_items])
         prompt = f"Context information is below.\n---------------------\n{context_texts}\n---------------------\nGiven the context information and not prior knowledge, answer the query.\nQuery: {query}\nAnswer: "
         
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key={api_key}"
         
         payload = {
             "contents": [{"parts": [{"text": prompt}]}]

@@ -236,11 +236,11 @@ class Context(SIPBaseModel):
 
     query_id: UUID
     # Ordered evidence items (most relevant first)
-    evidence_items: tuple[Evidence, ...]
+    evidence_items: tuple[Evidence, ...] = ()
     # Rendered text handed to the LLM
-    rendered_text: str
+    rendered_text: str = ""
     # Token count of the rendered context
-    token_count: int = Field(..., ge=0)
+    token_count: int = Field(default=0, ge=0)
     # Whether any evidence was dropped to meet the token budget
     truncated: bool = False
     # Items removed during optimization

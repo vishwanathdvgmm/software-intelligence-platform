@@ -1,4 +1,4 @@
-import { LoadState } from '../types';
+import { LoadState } from "../types";
 
 interface StatusIndicatorProps {
   state: LoadState;
@@ -6,21 +6,21 @@ interface StatusIndicatorProps {
 }
 
 export function StatusIndicator({ state, text }: StatusIndicatorProps) {
-  let dotClass = 'loading';
-  let defaultText = 'Checking...';
+  let dotClass = "loading";
+  let defaultText = "Checking...";
 
   switch (state) {
-    case 'loaded':
-      dotClass = 'healthy';
-      defaultText = 'Online';
+    case "loaded":
+      dotClass = "healthy";
+      defaultText = "Online";
       break;
-    case 'error':
-      dotClass = 'error';
-      defaultText = 'Error';
+    case "error":
+      dotClass = "error";
+      defaultText = "Error";
       break;
-    case 'unavailable':
-      dotClass = 'error';
-      defaultText = 'Unavailable';
+    case "unavailable":
+      dotClass = "error";
+      defaultText = "Unavailable";
       break;
   }
 

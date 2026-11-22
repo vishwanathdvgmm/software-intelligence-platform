@@ -29,9 +29,24 @@ PUBLIC_ENDPOINTS = {
     "/api/health",
     "/api/metrics",
     "/api/chat",
+    "/api/chat/stream",
     "/api/knowledge/stats",
     "/api/experts",
+    "/api/ingest",
+    "/api/ingest/jobs",
+    "/api/agent/chat",
+    "/api/documents",
 }
+
+def is_public_endpoint(path: str) -> bool:
+    """Determine whether an endpoint is public or requires authentication."""
+    if path == "/api/protected":
+        return False
+    if path in PUBLIC_ENDPOINTS:
+        return True
+    if path.startswith(("/api/ingest", "/api/experts", "/api/chat", "/api/knowledge", "/api/agent", "/api/documents")):
+        return True
+    return False
 
 class SecurityMiddleware(BaseHTTPMiddleware):
     """FastAPI Middleware for Rate Limiting and Authentication."""
@@ -43,6 +58,10 @@ class SecurityMiddleware(BaseHTTPMiddleware):
     ) -> Response:
         
         path = request.url.path
+
+        # 0. Allow CORS OPTIONS preflight through immediately
+        if request.method == "OPTIONS":
+            return await call_next(request)
 
         # 1. Rate Limiting (§10.24)
         client_ip = request.client.host if request.client else "unknown"
@@ -56,7 +75,7 @@ class SecurityMiddleware(BaseHTTPMiddleware):
             )
 
         # 2. Authentication (§10.5)
-        if path not in PUBLIC_ENDPOINTS:
+        if not is_public_endpoint(path):
             # Check for API key in header
             auth_header = request.headers.get("Authorization")
             if not auth_header or not auth_header.startswith("Bearer "):

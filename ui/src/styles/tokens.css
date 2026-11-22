@@ -1,40 +1,73 @@
-/* SIP Design Tokens */
+/* SIP Design Tokens - Warm Ivory & Charcoal Theme */
 :root {
-  /* Brand Palette */
-  --sip-primary-deep: #1D1A39;
-  --sip-primary: #451952;
-  --sip-accent-dark: #AE445A;
-  --sip-accent: #F39F5A;
-  --sip-surface-soft: #E8BCB9;
+  /* Brand Palette - B. Warm Ivory & Charcoal */
+  --palette-ivory-warm: #F7F5F0;
+  --palette-cream: #EEECE5;
+  --palette-white: #FFFFFF;
+  --palette-charcoal-slate: #41443D;
+  --palette-charcoal-deep: #292D28;
 
-  /* Semantic Backgrounds & Surfaces */
-  --bg-app: var(--sip-primary-deep);
-  --bg-surface: var(--sip-primary);
-  --bg-surface-elevated: rgba(255, 255, 255, 0.05);
-  --bg-surface-hover: rgba(255, 255, 255, 0.1);
+  /* Extended Charcoal Scale */
+  --charcoal-950: #1B1E1A; /* deepest dark viewport background */
+  --charcoal-900: #212520; /* main panel & card surface */
+  --charcoal-800: #292D28; /* deep charcoal surface */
+  --charcoal-700: #333831; /* elevated card surface / message container */
+  --charcoal-600: #41443D; /* medium charcoal border, pill & button */
+  --charcoal-500: #51564D; /* subtle charcoal border & divider */
+  --charcoal-400: #686D63; /* muted icon & label */
+
+  /* Extended Warm Ivory Scale */
+  --ivory-50: #FFFFFF;     /* pure white highlight */
+  --ivory-100: #F7F5F0;    /* warm ivory text & headings */
+  --ivory-200: #EEECE5;    /* light ivory cream secondary text */
+  --ivory-300: #DCD9CE;    /* muted ivory body */
+  --ivory-400: #B7B4A7;    /* subtle ivory captions */
+
+  /* Semantic Brand Accents */
+  --sip-accent: var(--palette-cream);
+
+  /* Surfaces & Backgrounds */
+  --bg-app: var(--charcoal-950);
+  --bg-panel: var(--charcoal-900);
+  --bg-surface: var(--charcoal-800);
+  --bg-surface-elevated: var(--charcoal-700);
+  --bg-surface-hover: rgba(65, 68, 61, 0.45);
+  --bg-surface-active: var(--charcoal-600);
 
   /* Semantic Text */
-  --text-primary: #FFFFFF;
-  --text-secondary: var(--sip-surface-soft);
-  --text-muted: rgba(232, 188, 185, 0.6);
-  --text-accent: var(--sip-accent);
-  --text-error: #ff6b6b;
+  --text-primary: var(--ivory-50);
+  --text-secondary: var(--ivory-100);
+  --text-muted: var(--ivory-400);
+  --text-accent: var(--palette-cream);
+  --text-error: #f87171;
 
   /* Semantic Borders */
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-focus: var(--sip-accent);
-  --border-error: var(--text-error);
+  --border-subtle: rgba(65, 68, 61, 0.6);
+  --border-medium: var(--palette-charcoal-slate);
+  --border-light: rgba(238, 236, 229, 0.18);
+  --border-focus: var(--palette-cream);
+  --border-error: #f87171;
 
-  /* Semantic States */
-  --state-success: #51cf66;
-  --state-warning: var(--sip-accent);
-  --state-error: var(--text-error);
-  --state-disabled: rgba(255, 255, 255, 0.3);
+  /* Semantic Badges */
+  --badge-online-bg: rgba(34, 197, 94, 0.14);
+  --badge-online-border: rgba(34, 197, 94, 0.35);
+  --badge-online-text: #4ade80;
+
+  --badge-sources-bg: rgba(167, 139, 250, 0.16);
+  --badge-sources-border: rgba(167, 139, 250, 0.38);
+  --badge-sources-text: #d8b4fe;
+
+  --state-success: #4ade80;
+  --state-warning: #fbbf24;
+  --state-error: #f87171;
+  --state-disabled: rgba(238, 236, 229, 0.25);
 
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
-  
+  --font-sans:
+    "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", Consolas, Monaco, monospace;
+
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -63,16 +96,18 @@
   --space-12: 3rem;
 
   /* Radii */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
   --radius-full: 9999px;
 
   /* Shadows & Elevation */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --shadow-panel: 0 4px 20px rgba(0, 0, 0, 0.3);
 
   /* Motion */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);

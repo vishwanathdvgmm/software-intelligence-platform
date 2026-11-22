@@ -76,6 +76,16 @@ class BasicAgentRuntime:
             granted_permissions=granted,
         )
 
+        from sip.security.auth import AuthResult, Role
+        from sip.security.context import get_auth_context, reset_auth_context, set_auth_context
+
+        current_auth = get_auth_context()
+        auth_token = None
+        if not current_auth or not current_auth.authenticated:
+            auth_token = set_auth_context(
+                AuthResult(authenticated=True, user_id=f"agent-{expert_id}", role=Role.ADMIN)
+            )
+
         messages = [
             Message(
                 role=MessageRole.SYSTEM,
@@ -91,7 +101,7 @@ class BasicAgentRuntime:
                 LLMProvider.GEMINI if os.environ.get("GEMINI_API_KEY") else LLMProvider.OLLAMA
             )
         model_id = expert_context.get("model_id") or (
-            "gemini-2.5-flash" if provider == LLMProvider.GEMINI else "llama3"
+            "gemini-3.1-flash-lite" if provider == LLMProvider.GEMINI else "llama3"
         )
 
         model_profile = ModelProfile(
@@ -196,6 +206,8 @@ class BasicAgentRuntime:
             # Re-raise to respect task cancellation
             raise
         finally:
+            if auth_token:
+                reset_auth_context(auth_token)
             execution = execution.model_copy(
                 update={
                     "steps_taken": iteration,

@@ -151,6 +151,12 @@ class PostgresSoftwareRepository:
         model = await self._session.get(SoftwareModel, software_id)
         return self._to_software(model) if model else None
 
+    async def get_by_slug(self, slug: str) -> Software | None:
+        stmt = select(SoftwareModel).where(SoftwareModel.slug == slug)
+        result = await self._session.execute(stmt)
+        model = result.scalar_one_or_none()
+        return self._to_software(model) if model else None
+
     async def save(self, software: Software) -> None:
         model = await self._session.get(SoftwareModel, software.id)
         if not model:

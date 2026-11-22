@@ -5,6 +5,7 @@ Translates between SIP's agnostic LLMRequest/LLMResponse and provider APIs.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import time
@@ -44,8 +45,20 @@ class GeminiProviderAdapter(LLMProviderAdapter):
         key = self._get_api_key()
         start = time.perf_counter()
 
-        model_id = request.model_profile.model_id or "gemini-2.5-flash"
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={key}"
+        requested_model = request.model_profile.model_id or "gemini-2.5-flash"
+        # Candidate fallback models in case the primary encounters 503 (overloaded) or 429
+        fallback_candidates = [
+            requested_model,
+            "gemini-2.5-flash",
+            "gemini-2.0-flash",
+            "gemini-1.5-flash",
+            "gemini-3.1-flash-lite",
+        ]
+        # Deduplicate while preserving order
+        models_to_try: list[str] = []
+        for m in fallback_candidates:
+            if m not in models_to_try:
+                models_to_try.append(m)
 
         # Convert messages to Gemini contents format
         contents = []
@@ -63,41 +76,60 @@ class GeminiProviderAdapter(LLMProviderAdapter):
             },
         }
 
-        try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                res = await client.post(url, json=payload)
-                if res.status_code != 200:
-                    raise LLMProviderError(
-                        f"Gemini API returned status {res.status_code}: {res.text}",
-                        provider="gemini",
-                        model=model_id,
-                    )
-                data = res.json()
-                content = data["candidates"][0]["content"]["parts"][0]["text"]
-                latency_ms = (time.perf_counter() - start) * 1000
+        last_error_text = ""
+        last_status_code = 0
+        last_model = requested_model
 
-                return LLMResponse(
-                    request_id=request.id,
-                    content=content,
-                    finish_reason=FinishReason.STOP,
-                    usage=TokenUsage(
-                        input_tokens=data.get("usageMetadata", {}).get("promptTokenCount", 0),
-                        output_tokens=data.get("usageMetadata", {}).get("candidatesTokenCount", 0),
-                        total_tokens=data.get("usageMetadata", {}).get("totalTokenCount", 0),
-                    ),
-                    model_used=model_id,
-                    provider=LLMProvider.GEMINI,
-                    latency_ms=round(latency_ms, 2),
-                )
-        except Exception as e:
-            if not isinstance(e, LLMProviderError):
-                raise LLMProviderError(
-                    f"Gemini generation failed: {e!s}",
-                    provider="gemini",
-                    model=model_id,
-                    cause=e,
-                ) from e
-            raise
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            for model_id in models_to_try:
+                last_model = model_id
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={key}"
+                for attempt in range(2):
+                    try:
+                        res = await client.post(url, json=payload)
+                        if res.status_code == 200:
+                            data = res.json()
+                            content = data["candidates"][0]["content"]["parts"][0]["text"]
+                            latency_ms = (time.perf_counter() - start) * 1000
+
+                            return LLMResponse(
+                                request_id=request.id,
+                                content=content,
+                                finish_reason=FinishReason.STOP,
+                                usage=TokenUsage(
+                                    input_tokens=data.get("usageMetadata", {}).get("promptTokenCount", 0),
+                                    output_tokens=data.get("usageMetadata", {}).get("candidatesTokenCount", 0),
+                                    total_tokens=data.get("usageMetadata", {}).get("totalTokenCount", 0),
+                                ),
+                                model_used=model_id,
+                                provider=LLMProvider.GEMINI,
+                                latency_ms=round(latency_ms, 2),
+                            )
+                        
+                        last_status_code = res.status_code
+                        last_error_text = res.text
+                        # If 503 (high demand) or 429 (rate limit), back off and retry or switch model
+                        if res.status_code in (503, 429):
+                            logger.warning(
+                                "Gemini model %s returned status %d (attempt %d). Retrying or trying fallback...",
+                                model_id,
+                                res.status_code,
+                                attempt + 1,
+                            )
+                            await asyncio.sleep(1.5)
+                            continue
+                        else:
+                            # 404 or other non-transient error, break to next model
+                            break
+                    except httpx.RequestError as exc:
+                        last_error_text = str(exc)
+                        await asyncio.sleep(1.0)
+
+        raise LLMProviderError(
+            f"Gemini API returned status {last_status_code}: {last_error_text}",
+            provider="gemini",
+            model=last_model,
+        )
 
     async def stream(self, request: LLMRequest) -> AsyncGenerator[LLMResponse, None]:
         # Fallback to single chunk for basic adapter
