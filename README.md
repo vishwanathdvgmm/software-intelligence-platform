@@ -1,5 +1,16 @@
 # Software Intelligence Platform (SIP)
 
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.141+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tauri 2](https://img.shields.io/badge/Tauri-2.0-24C8DB?logo=tauri&logoColor=white)](https://v2.tauri.app/)
+[![Qdrant](https://img.shields.io/badge/Qdrant-v1.11.2-DC244C)](https://qdrant.tech/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![Rich CLI](https://img.shields.io/badge/CLI-Typer%20%2B%20Rich-7B2CBF)](https://typer.tiangolo.com/)
+[![Ruff](https://img.shields.io/badge/Code%20Style-Ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
+
 **Software Intelligence Platform (SIP)** is a full-stack, adaptive RAG-powered software engineering intelligence system delivered as a **FastAPI backend**, a **React 19 + Tauri 2.0 desktop/web workspace**, and a **Rich interactive developer CLI**.
 
 SIP isolates knowledge and conversations by **domain expert**, combines **hybrid dense + lexical retrieval with cross-encoder reranking**, supports **multi-format document and codebase ingestion**, and exposes full retrieval provenance and latency diagnostics across both the UI and terminal.
